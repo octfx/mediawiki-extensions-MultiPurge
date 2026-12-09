@@ -55,4 +55,15 @@ Only users with `editinterface` permissions can access this page.
 The page works by requesting the actual html output of a given title, and parsing all `load.php` calls.  
 All found links can then be selected to be purged.
 
-Image thumbnails on allowed purge hosts and configured `$wgMultiPurgeStaticPurges` entries are also offered.
+The form also offers image thumbnails on allowed purge hosts and configured `$wgMultiPurgeStaticPurges` entries.
+The static list is empty by default.
+
+To restore the former “Site Styles” entry, add this to `LocalSettings.php`:
+
+```php
+$wgMultiPurgeStaticPurges = [
+	'Site Styles' => 'load.php?lang=de&modules=site.styles&only=styles&skin=citizen',
+];
+```
+
+Adjust the load script path, language, and skin to match your wiki.

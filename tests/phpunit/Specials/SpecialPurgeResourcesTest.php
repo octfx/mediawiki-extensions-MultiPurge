@@ -40,6 +40,7 @@ class SpecialPurgeResourcesTest extends SpecialPageTestBase {
 	private const STYLE_URL = '/load.php?lang=en&modules=site.styles&only=styles&skin=vector-2022';
 	private const SCRIPT_URL = '/load.php?lang=en&modules=startup&only=scripts&skin=vector-2022';
 	private const STATIC_URL = 'load.php?lang=de&modules=site.styles&only=styles&skin=citizen';
+	private const STATIC_PURGES = [ 'Site Styles' => self::STATIC_URL ];
 
 	/**
 	 * 600x400 PNG, large enough that the parser emits a real thumbnail URL.
@@ -114,6 +115,7 @@ class SpecialPurgeResourcesTest extends SpecialPageTestBase {
 	 * @return void
 	 */
 	public function testPurgeFormOffersParsedResourcesAndStatics() {
+		$this->overrideConfigValue( 'MultiPurgeStaticPurges', self::STATIC_PURGES );
 		[ $fixture, $thumbSrcs ] = $this->setUpFormWiki();
 		$fixture .= '<img src="/images/sample.png?label=&lt;b&gt;sample&lt;/b&gt;">'
 			. '<img src="images/relative.png"><img src="https://unlisted.example/thumb.png">';
@@ -180,14 +182,16 @@ class SpecialPurgeResourcesTest extends SpecialPageTestBase {
 		);
 	}
 
-	/**
-	 * Empty static configuration must not remove the parsed page groups or offer an empty statics group.
-	 *
-	 * @covers \MediaWiki\Extension\MultiPurge\Specials\SpecialPurgeResources::makeSelects
-	 * @return void
-	 */
-	public function testPurgeFormWithEmptyStaticsOmitsStaticGroup() {
-		$this->overrideConfigValue( 'MultiPurgeStaticPurges', [] );
+	/** @covers \MediaWiki\Extension\MultiPurge\Specials\SpecialPurgeResources::makeSelects */
+	public function testPurgeFormOmitsStaticGroupByDefault(): void {
+		$extensionManifest = json_decode(
+			file_get_contents( dirname( __DIR__, 3 ) . '/extension.json' ),
+			true,
+			512,
+			JSON_THROW_ON_ERROR
+		);
+		$defaultStatics = $extensionManifest['config']['MultiPurgeStaticPurges']['value'];
+		$this->overrideConfigValue( 'MultiPurgeStaticPurges', $defaultStatics );
 		[ $fixture ] = $this->setUpFormWiki();
 		$this->mockSpecialPageHttp( $fixture, [] );
 
@@ -357,6 +361,7 @@ class SpecialPurgeResourcesTest extends SpecialPageTestBase {
 	 */
 	public function testPurgeSubmissionSendsAllSelectedUrls() {
 		$this->overrideConfigValues( [
+			'MultiPurgeStaticPurges' => self::STATIC_PURGES,
 			'MultiPurgeEnabledServices' => [ Cloudflare::class ],
 			'MultiPurgeCloudFlareZoneId' => 'test-zone',
 			'MultiPurgeCloudFlareApiToken' => 'test-token',
@@ -683,6 +688,7 @@ class SpecialPurgeResourcesTest extends SpecialPageTestBase {
 	 */
 	public function testPurgeSubmissionWithOneVanishedGroupIsRejectedNotSilentlyPurged() {
 		$this->overrideConfigValues( [
+			'MultiPurgeStaticPurges' => self::STATIC_PURGES,
 			'MultiPurgeEnabledServices' => [ Cloudflare::class ],
 			'MultiPurgeCloudFlareZoneId' => 'test-zone',
 			'MultiPurgeCloudFlareApiToken' => 'test-token',
@@ -715,6 +721,7 @@ class SpecialPurgeResourcesTest extends SpecialPageTestBase {
 	 */
 	public function testPurgeSubmissionWithHookRemovingOneTargetReportsOmitted() {
 		$this->overrideConfigValues( [
+			'MultiPurgeStaticPurges' => self::STATIC_PURGES,
 			'MultiPurgeEnabledServices' => [ Cloudflare::class ],
 			'MultiPurgeCloudFlareZoneId' => 'test-zone',
 			'MultiPurgeCloudFlareApiToken' => 'test-token',
@@ -752,6 +759,7 @@ class SpecialPurgeResourcesTest extends SpecialPageTestBase {
 	 */
 	public function testPurgeSubmissionWithHookReplacingOneTargetWithDisallowedUrlReportsOmitted() {
 		$this->overrideConfigValues( [
+			'MultiPurgeStaticPurges' => self::STATIC_PURGES,
 			'MultiPurgeEnabledServices' => [ Cloudflare::class ],
 			'MultiPurgeCloudFlareZoneId' => 'test-zone',
 			'MultiPurgeCloudFlareApiToken' => 'test-token',
@@ -825,6 +833,7 @@ class SpecialPurgeResourcesTest extends SpecialPageTestBase {
 	 */
 	public function testPurgeSubmissionWithDroppedTargetAndFailedRequestDisclosesOmission() {
 		$this->overrideConfigValues( [
+			'MultiPurgeStaticPurges' => self::STATIC_PURGES,
 			'MultiPurgeEnabledServices' => [ Cloudflare::class ],
 			'MultiPurgeCloudFlareZoneId' => 'test-zone',
 			'MultiPurgeCloudFlareApiToken' => 'test-token',
